@@ -649,6 +649,22 @@ def history():
                     "data": num.replace({np.nan: None}).to_dict("records"), "recent": recent})
 
 
+@app.route("/api/export_csv")
+def export_csv():
+    table = request.args.get("table", "readings")
+    if table not in ("readings", "aqi_history"):
+        return jsonify({"success": False, "message": "table must be readings or aqi_history"}), 400
+    conn = get_db()
+    try:
+        df = pd.read_sql_query(f"SELECT * FROM {table} ORDER BY id", conn)
+    finally:
+        conn.close()
+    from flask import Response
+    csv_data = df.to_csv(index=False)
+    return Response(csv_data, mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={table}.csv"})
+
+
 @app.route("/api/forecast")
 def forecast_api():
     fc = state["forecast"]
